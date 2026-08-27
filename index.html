@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoScan — ต้นแบบระบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F0F3E9; --surface:#FFFFFF; --surface-alt:#E7EEDD;
+    --ink:#1E2A1B; --ink-soft:#5A6653;
+    --primary:#2F5233; --primary-dark:#1D3620; --primary-tint:#DCE7D6;
+    --gold:#E3A008; --gold-tint:#FBEBC7;
+    --clay:#B5502D; --clay-tint:#F3DED3;
+    --line:#D8DFC9; --radius:16px;
+    --shadow:0 2px 10px rgba(30,42,27,0.06), 0 1px 2px rgba(30,42,27,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',sans-serif;}
+  .display{font-family:'Kanit',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  #app{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:20;flex-wrap:wrap;gap:10px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:34px;height:34px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;flex-shrink:0;}
+  .brand-name{font-family:'Kanit',sans-serif;font-weight:700;font-size:19px;letter-spacing:0.2px;}
+  .brand-sub{font-size:11px;color:var(--ink-soft);margin-top:-2px;}
+  .user-chip{display:flex;align-items:center;gap:10px;}
+  .user-info{text-align:right;}
+  .user-name{font-weight:600;font-size:13.5px;}
+  .user-role{font-size:11px;color:var(--ink-soft);}
+  .logout-btn{border:1px solid var(--line);background:#fff;color:var(--clay);font-weight:600;font-size:12.5px;padding:8px 12px;border-radius:10px;cursor:pointer;font-family:'Sarabun',sans-serif;}
+
+  main{flex:1;display:flex;width:100%;}
+  .rail{width:210px;flex-shrink:0;border-right:1px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;gap:4px;}
+  .rail-btn{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:none;background:transparent;color:var(--ink-soft);font-family:'Sarabun',sans-serif;font-weight:600;font-size:14px;cursor:pointer;text-align:left;}
+  .rail-btn.active{background:var(--primary-tint);color:var(--primary-dark);}
+  .content{flex:1;padding:22px 24px 90px;min-width:0;}
+
+  .bottomnav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);z-index:30;padding:6px 4px 8px;}
+  .bottomnav-inner{max-width:1180px;margin:0 auto;display:flex;justify-content:space-around;}
+  .bn-btn{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink-soft);font-size:10.5px;font-weight:600;font-family:'Sarabun',sans-serif;padding:4px 8px;cursor:pointer;}
+  .bn-btn.active{color:var(--primary);}
+  .bn-icon{font-size:19px;line-height:1;}
+
+  @media (max-width: 820px){
+    .rail{display:none;}
+    .bottomnav{display:block;}
+    .content{padding:16px 14px 84px;}
+  }
+
+  h1,h2,h3{font-family:'Kanit',sans-serif;margin:0 0 4px;}
+  h1{font-size:22px;}
+  h2{font-size:17px;}
+  .muted{color:var(--ink-soft);font-size:13px;}
+  .grid{display:grid;gap:14px;}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  @media (max-width:700px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);}
+  .kpi-label{font-size:12px;color:var(--ink-soft);font-weight:600;}
+  .kpi-value{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600;margin-top:4px;}
+  .kpi-unit{font-size:12px;color:var(--ink-soft);font-weight:500;}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;}
+  .pill-gold{background:var(--gold-tint);color:#8A5A00;}
+  .pill-green{background:var(--primary-tint);color:var(--primary-dark);}
+  .pill-clay{background:var(--clay-tint);color:var(--clay);}
+
+  .btn{font-family:'Sarabun',sans-serif;font-weight:600;font-size:14px;border-radius:12px;border:none;cursor:pointer;padding:12px 18px;transition:.15s;}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-ghost{background:var(--surface-alt);color:var(--ink);}
+  .btn-block{width:100%;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-link{background:none;border:none;color:var(--primary-dark);font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline;font-family:'Sarabun',sans-serif;padding:4px;}
+
+  select, input[type=text], input[type=password]{font-family:'Sarabun',sans-serif;font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);width:100%;}
+  label{font-size:12.5px;font-weight:600;color:var(--ink-soft);display:block;margin:10px 0 4px;}
+
+  .tray-box{border:2px dashed var(--line);border-radius:var(--radius);padding:26px;text-align:center;background:var(--surface-alt);}
+  .tray-emoji{font-size:44px;}
+  .scanning-bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:14px;}
+  .scanning-fill{height:100%;background:var(--gold);width:0%;transition:width 1.6s linear;}
+
+  .receipt{background:#fff;border-radius:4px;padding:20px 18px 26px;position:relative;box-shadow:var(--shadow);font-family:'JetBrains Mono',monospace;}
+  .receipt:before{content:"";position:absolute;top:-1px;left:0;right:0;height:10px;background-image:linear-gradient(-45deg, var(--bg) 5px, transparent 0), linear-gradient(45deg, var(--bg) 5px, transparent 0);background-size:14px 14px;background-position:left top;}
+  .receipt-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted var(--line);gap:12px;}
+  .receipt-row:last-child{border-bottom:none;}
+  .receipt-title{font-family:'Kanit',sans-serif;font-size:16px;font-weight:700;text-align:center;margin-bottom:2px;}
+  .receipt-sub{text-align:center;font-size:11px;color:var(--ink-soft);margin-bottom:12px;}
+  .receipt-total{font-size:18px;font-weight:700;color:var(--primary-dark);}
+  .receipt-warn{background:var(--clay-tint);color:var(--clay);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px;font-family:'Sarabun',sans-serif;font-weight:600;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;color:var(--ink-soft);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:6px 8px;border-bottom:1px solid var(--line);}
+  td{padding:8px 8px;border-bottom:1px solid var(--line);}
+  tr:last-child td{border-bottom:none;}
+
+  .gauge-wrap{display:flex;align-items:center;gap:18px;}
+  .gauge{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;}
+  .gauge-inner{width:82px;height:82px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .gauge-inner b{font-family:'JetBrains Mono',monospace;font-size:19px;}
+  .gauge-inner span{font-size:10px;color:var(--ink-soft);}
+
+  .reward-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px;}
+  .reward-item:last-child{border-bottom:none;}
+  .reward-name{font-weight:600;font-size:14px;}
+  .reward-cost{font-size:12px;color:var(--ink-soft);}
+
+  .lb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);}
+  .lb-row:last-child{border-bottom:none;}
+  .lb-rank{width:22px;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--ink-soft);font-size:13px;}
+  .lb-name{flex:1;font-weight:600;font-size:14px;}
+  .lb-pts{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--primary-dark);font-size:13px;}
+
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--primary-dark);color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  .chart-box{position:relative;height:220px;}
+  .empty-note{color:var(--ink-soft);font-size:13px;padding:20px 0;text-align:center;}
+  .landing-wrap{max-width:520px;margin:6vh auto 0;padding:0 20px;}
+  .landing-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:30px 26px;box-shadow:var(--shadow);text-align:center;}
+  .role-tile{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;margin-top:10px;cursor:pointer;font-family:'Sarabun',sans-serif;}
+  .role-tile:hover{border-color:var(--primary);}
+  .role-tile-emoji{font-size:24px;}
+  .role-tile-title{font-weight:700;font-size:14px;}
+  .role-tile-sub{font-size:12px;color:var(--ink-soft);}
+  .back-link{background:none;border:none;color:var(--ink-soft);font-size:13px;font-weight:600;cursor:pointer;margin-bottom:14px;font-family:'Sarabun',sans-serif;}
+  .error-box{background:var(--clay-tint);color:var(--clay);border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:600;margin-top:10px;}
+  .hint-box{background:var(--surface-alt);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--ink-soft);margin-top:14px;text-align:left;line-height:1.6;}
+  .kiosk-toggle{display:flex;gap:8px;margin-top:12px;}
+  .kiosk-opt{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:600;background:#fff;cursor:pointer;color:var(--ink-soft);font-family:'Sarabun',sans-serif;}
+  .kiosk-opt.active{border-color:var(--primary);background:var(--primary-tint);color:var(--primary-dark);}
+
+  .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;}
+  .flow-box{background:var(--surface-alt);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:600;text-align:center;flex:1;min-width:110px;}
+  .flow-arrow{color:var(--ink-soft);font-size:16px;}
+  .status-pill-proto{background:var(--gold-tint);color:#8A5A00;}
+  .status-pill-plan{background:var(--surface-alt);color:var(--ink-soft);}
+  .roadmap-item{border-bottom:1px solid var(--line);padding:14px 0;}
+  .roadmap-item:last-child{border-bottom:none;}
+  .roadmap-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;}
+  @media (max-width:700px){.roadmap-cols{grid-template-columns:1fr;}}
+  .roadmap-col-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:4px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================= STORAGE LAYER (simulated backend) ============================= */
+const DB_KEY = "ecoscan-db";
+let DB = null;
+let charts = {};
+const CONTAM_TYPES = ["ทิชชู่เปื้อนอาหาร","ช้อนพลาสติกใช้แล้ว","ถุงพลาสติกใส่ซอส","ไม้จิ้มลูกชิ้น"];
+
+function defaultDB(){
+  const menu = [
+    {name:"ข้าวผัดกะเพราไก่", lowCarbon:false},
+    {name:"ข้าวมันไก่", lowCarbon:false},
+    {name:"ผัดไทยกุ้งสด", lowCarbon:false},
+    {name:"ต้มยำกุ้งน้ำข้น", lowCarbon:false},
+    {name:"แกงเขียวหวานเต้าหู้", lowCarbon:true},
+    {name:"ผัดผักรวมมิตร", lowCarbon:true},
+    {name:"ก๋วยเตี๋ยวหมูตุ๋น", lowCarbon:false}
+  ];
+  const seedStudents = [
+    {display:"นิธิกฤดิ มะลิเรือง", username:"nithikrit"},
+    {display:"สกลพิชย์ วงศ์ษา", username:"sakolpich"},
+    {display:"ศุภณัฐ มังคลาด", username:"supanat"},
+    {display:"พิมพ์ชนก ใจดี", username:"pimchanok"},
+    {display:"ธนกร แสงทอง", username:"thanakorn"}
+  ];
+  const students = {};
+  seedStudents.forEach(s=> students[s.display] = {points:0, totalScans:0, wasteSavedG:0});
+
+  const users = {};
+  seedStudents.forEach(s=> users[s.username] = {password:btoa("eco1234"), role:"student", displayName:s.display});
+  users["canteen"] = {password:btoa("canteen123"), role:"canteen", displayName:"ทีมโรงอาหาร"};
+  users["admin"]   = {password:btoa("admin123"),   role:"admin",   displayName:"ฝ่ายบริหารศรีอยุธยา"};
+  users["parent1"] = {password:btoa("parent123"), role:"parent", displayName:"คุณสมศรี มะลิเรือง", childRef: seedStudents[0].display};
+
+  const scans = [];
+  const now = Date.now();
+  for(let d=6; d>=0; d--){
+    const dayTs = now - d*24*3600*1000;
+    const numToday = 6 + Math.floor(Math.random()*5);
+    for(let i=0;i<numToday;i++){
+      const student = seedStudents[Math.floor(Math.random()*seedStudents.length)].display;
+      const item = menu[Math.floor(Math.random()*menu.length)];
+      const trayG = 300 + Math.floor(Math.random()*120);
+      const wastePct = Math.max(0, Math.min(85, Math.round((Math.random()*45 + (d>2?15:5)))));
+      const wasteG = Math.round(trayG*wastePct/100);
+      const co2Kg = +(wasteG/1000*2.5).toFixed(3);
+      const pts = Math.round(Math.max(0,(100-wastePct))/5) + (item.lowCarbon?5:0);
+      const contamination = Math.random() < 0.12 ? CONTAM_TYPES[Math.floor(Math.random()*CONTAM_TYPES.length)] : null;
+      scans.push({
+        id: "s"+dayTs+"_"+i,
+        ts: dayTs - Math.floor(Math.random()*3600*4*1000),
+        student, food:item.name, lowCarbon:item.lowCarbon,
+        trayG, wasteG, wastePct, co2Kg, points: pts, contamination
+      });
+      students[student].points += pts;
+      students[student].totalScans += 1;
+      students[student].wasteSavedG += Math.max(0, Math.round(trayG*0.35) - wasteG);
+    }
+  }
+  return {menu, students, users, scans, redemptions:[]};
+}
+
+async function loadDB(){
+  try{
+    const res = await window.storage.get(DB_KEY, true);
+    DB = res ? JSON.parse(res.value) : defaultDB();
+    if(!DB.users) DB.users = defaultDB().users; // migrate older saved data
+  }catch(e){
+    DB = defaultDB();
+  }
+  await saveDB();
+}
+async function saveDB(){
+  try{ await window.storage.set(DB_KEY, JSON.stringify(DB), true); }
+  catch(e){ console.error("storage save failed", e); }
+}
+
+/* ============================= APP STATE ============================= */
+let state = {
+  screen: "portal",      // portal | login | register | app
+  loginRole: "student",   // student | canteen | admin
+  loginError: "",
+  kioskMode: false,
+  session: null,          // {username, role, displayName}
+  view: null,
+  studentTab: "scan",
+  canteenTab: "today",
+  adminTab: "overview",
+  parentTab: "summary",
+  scanStage: "idle",
+  pendingScan: null
+};
+
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=> t.classList.remove("show"), 1800);
+}
+
+/* ============================= HELPERS ============================= */
+function fmt(n, d=0){ return Number(n).toLocaleString('th-TH', {maximumFractionDigits:d, minimumFractionDigits:d}); }
+function dayKey(ts){ const dt=new Date(ts); return dt.toLocaleDateString('th-TH',{weekday:'short'}); }
+function last7Scans(){ const cutoff = Date.now() - 7*24*3600*1000; return DB.scans.filter(s=>s.ts>=cutoff); }
+function todayScans(){ const cutoff = new Date(); cutoff.setHours(0,0,0,0); return DB.scans.filter(s=>s.ts>=cutoff.getTime()); }
+function avg(arr){ return arr.length? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+
+/* ============================= RENDER ============================= */
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = renderShell();
+  bindEvents();
+  renderChartsForView();
+}
+
+function renderShell(){
+  if(state.screen === "portal") return renderPortal();
+  if(state.screen === "login") return renderLogin();
+  if(state.screen === "register") return renderRegister();
+  // screen === app
+  return `
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">♻</div>
+        <div>
+          <div class="brand-name">EcoScan</div>
+          <div class="brand-sub">โรงเรียนศรีอยุธยา ในพระอุปถัมภ์ฯ</div>
+        </div>
+      </div>
+      <div class="user-chip">
+        <div class="user-info">
+          <div class="user-name">${state.session.displayName}</div>
+          <div class="user-role">${roleLabel(state.session.role)}${state.kioskMode?' · โหมด Kiosk':''}</div>
+        </div>
+        <button class="logout-btn" data-action="logout">ออกจากระบบ</button>
+      </div>
+    </div>
+    <main>
+      ${state.view==='student' ? renderRail(['scan','history','rewards','leaderboard'], state.studentTab, 'setStudentTab', {scan:'📷 สแกนถาด',history:'🧾 ประวัติ',rewards:'🎁 แลกรางวัล',leaderboard:'🏆 กระดานผู้นำ'}) : ''}
+      ${state.view==='canteen' ? renderRail(['today','trend'], state.canteenTab, 'setCanteenTab', {today:'📊 วันนี้',trend:'📈 แนวโน้ม'}) : ''}
+      ${state.view==='admin' ? renderRail(['overview','classes','roadmap'], state.adminTab, 'setAdminTab', {overview:'🌍 ภาพรวม',classes:'🏫 รายชั้นเรียน',roadmap:'🛠 แผนพัฒนาระบบ'}) : ''}
+      ${state.view==='parent' ? renderRail(['summary','history'], state.parentTab, 'setParentTab', {summary:'📋 สรุปพฤติกรรม',history:'🧾 ประวัติบุตรหลาน'}) : ''}
+      <div class="content">
+        ${state.view==='student' ? renderStudentView() : ''}
+        ${state.view==='canteen' ? renderCanteenView() : ''}
+        ${state.view==='admin' ? renderAdminView() : ''}
+        ${state.view==='parent' ? renderParentView() : ''}
+      </div>
+    </main>
+    ${state.view==='student' ? renderBottomNav(['scan','history','rewards','leaderboard'], state.studentTab, 'setStudentTab', {scan:['📷','สแกน'],history:['🧾','ประวัติ'],rewards:['🎁','แลกรางวัล'],leaderboard:['🏆','กระดาน']}) : ''}
+    ${state.view==='canteen' ? renderBottomNav(['today','trend'], state.canteenTab, 'setCanteenTab', {today:['📊','วันนี้'],trend:['📈','แนวโน้ม']}) : ''}
+    ${state.view==='admin' ? renderBottomNav(['overview','classes','roadmap'], state.adminTab, 'setAdminTab', {overview:['🌍','ภาพรวม'],classes:['🏫','รายชั้น'],roadmap:['🛠','แผนพัฒนา']}) : ''}
+    ${state.view==='parent' ? renderBottomNav(['summary','history'], state.parentTab, 'setParentTab', {summary:['📋','สรุป'],history:['🧾','ประวัติ']}) : ''}
+  `;
+}
+
+function roleLabel(r){ return r==='student'?'นักเรียน': r==='canteen'?'ทีมโรงอาหาร': r==='admin'?'ฝ่ายบริหาร':'ผู้ปกครอง'; }
+
+function renderRail(keys, active, action, labels){
+  return `<div class="rail">${keys.map(k=>`<button class="rail-btn ${active===k?'active':''}" data-action="${action}" data-key="${k}">${labels[k]}</button>`).join('')}</div>`;
+}
+function renderBottomNav(keys, active, action, labels){
+  return `<div class="bottomnav"><div class="bottomnav-inner">${keys.map(k=>`
+    <button class="bn-btn ${active===k?'active':''}" data-action="${action}" data-key="${k}"><span class="bn-icon">${labels[k][0]}</span>${labels[k][1]}</button>
+  `).join('')}</div></div>`;
+}
+
+function renderPortal(){
+  return `
+  <div class="landing-wrap">
+    <div class="landing-card">
+      <div class="brand-mark" style="width:52px;height:52px;font-size:26px;margin:0 auto 14px;">♻</div>
+      <h1 style="font-size:24px;">EcoScan</h1>
+      <p class="muted" style="margin-bottom:2px;">AI ขนส่งคาร์บอนต่ำ และตัวช่วยลดขยะอาหารในโรงเรียน</p>
+      <p class="muted">เข้าสู่ระบบตามบทบาทของคุณ</p>
+      <div class="role-tile" data-action="goLogin" data-role="student">
+        <div class="role-tile-emoji">🧑‍🎓</div>
+        <div><div class="role-tile-title">นักเรียน</div><div class="role-tile-sub">สแกนถาดอาหาร สะสม Eco-Points แลกรางวัล</div></div>
+      </div>
+      <div class="role-tile" data-action="goLogin" data-role="canteen">
+        <div class="role-tile-emoji">🍳</div>
+        <div><div class="role-tile-title">ผู้ประกอบการโรงอาหาร</div><div class="role-tile-sub">ดูสถิติอาหารเหลือแบบเรียลไทม์ ปรับปริมาณผลิต</div></div>
+      </div>
+      <div class="role-tile" data-action="goLogin" data-role="admin">
+        <div class="role-tile-emoji">🏫</div>
+        <div><div class="role-tile-title">ฝ่ายบริหารโรงเรียน</div><div class="role-tile-sub">แดชบอร์ดภาพรวม คาร์บอน และแผนพัฒนาระบบ</div></div>
+      </div>
+      <div class="role-tile" data-action="goLogin" data-role="parent">
+        <div class="role-tile-emoji">👪</div>
+        <div><div class="role-tile-title">ผู้ปกครอง</div><div class="role-tile-sub">ติดตามพฤติกรรมการกินและ Eco-Points ของบุตรหลาน</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderLogin(){
+  const r = state.loginRole;
+  const hints = {
+    student:"ทดลองเข้าสู่ระบบ: nithikrit / eco1234 (หรือกดสมัครสมาชิกเพื่อสร้างบัญชีนักเรียนใหม่)",
+    canteen:"ทดลองเข้าสู่ระบบ: canteen / canteen123",
+    admin:"ทดลองเข้าสู่ระบบ: admin / admin123",
+    parent:"ทดลองเข้าสู่ระบบ: parent1 / parent123 (ผูกกับบุตรหลานชื่อ นิธิกฤดิ มะลิเรือง) หรือสมัครสมาชิกผู้ปกครองใหม่"
+  };
+  return `
+  <div class="landing-wrap">
+    <button class="back-link" data-action="goPortal">← กลับ</button>
+    <div class="landing-card" style="text-align:left;">
+      <h1 style="text-align:center;">เข้าสู่ระบบ · ${roleLabel(r)}</h1>
+      ${r==='canteen' ? `
+        <div class="kiosk-toggle">
+          <button class="kiosk-opt ${!state.kioskMode?'active':''}" data-action="setKiosk" data-val="0">บัญชีพนักงาน</button>
+          <button class="kiosk-opt ${state.kioskMode?'active':''}" data-action="setKiosk" data-val="1">โหมดตู้ Kiosk หน้าโรงอาหาร</button>
+        </div>
+        <p class="muted" style="margin-top:8px;">โหมด Kiosk จำลองการใช้งานผ่านตู้สแกนติดกล้องเหนือจุดคืนถาด แทนการพึ่งมือถือส่วนตัวของนักเรียน</p>
+      ` : ''}
+      <label>ชื่อผู้ใช้</label>
+      <input type="text" id="loginUser" placeholder="username">
+      <label>รหัสผ่าน</label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+      ${state.loginError ? `<div class="error-box">${state.loginError}</div>` : ''}
+      <button class="btn btn-primary btn-block" style="margin-top:16px;" data-action="doLogin">เข้าสู่ระบบ</button>
+      ${(r==='student'||r==='parent') ? `<div style="text-align:center;margin-top:10px;"><button class="btn-link" data-action="goRegister">ยังไม่มีบัญชี? สมัครสมาชิก${r==='parent'?'ผู้ปกครอง':'นักเรียน'}ใหม่</button></div>` : ''}
+      <div class="hint-box">${hints[r]}</div>
+    </div>
+  </div>`;
+}
+
+function renderRegister(){
+  const isParent = state.loginRole === 'parent';
+  const studentNames = Object.keys(DB.students);
+  return `
+  <div class="landing-wrap">
+    <button class="back-link" data-action="goLoginBack">← กลับ</button>
+    <div class="landing-card" style="text-align:left;">
+      <h1 style="text-align:center;">สมัครสมาชิก${isParent?'ผู้ปกครอง':'นักเรียน'}</h1>
+      <label>${isParent?'ชื่อ-นามสกุลผู้ปกครอง':'ชื่อ-นามสกุลนักเรียน'}</label>
+      <input type="text" id="regName" placeholder="${isParent?'เช่น สมศรี ใจดี':'เช่น สมชาย ใจดี'}">
+      ${isParent ? `
+        <label>บุตรหลานของฉันคือ</label>
+        <select id="regChild">${studentNames.map(n=>`<option value="${n}">${n}</option>`).join('')}</select>
+      ` : ''}
+      <label>ชื่อผู้ใช้ (username)</label>
+      <input type="text" id="regUser" placeholder="เช่น somchai">
+      <label>รหัสผ่าน</label>
+      <input type="password" id="regPass" placeholder="••••••••">
+      ${state.loginError ? `<div class="error-box">${state.loginError}</div>` : ''}
+      <button class="btn btn-primary btn-block" style="margin-top:16px;" data-action="doRegister">สร้างบัญชีและเข้าสู่ระบบ</button>
+    </div>
+  </div>`;
+}
+
+/* ============================= STUDENT VIEW ============================= */
+function renderStudentView(){
+  const name = state.session.displayName;
+  const s = DB.students[name];
+  const header = `
+    <div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div><div class="muted">สวัสดี 👋</div><h1>${name}</h1></div>
+      <div class="pill pill-gold">⭐ ${fmt(s.points)} แต้ม</div>
+    </div>`;
+  let body = '';
+  if(state.studentTab==='scan') body = renderScanTab(s);
+  if(state.studentTab==='history') body = renderHistoryTab();
+  if(state.studentTab==='rewards') body = renderRewardsTab(s);
+  if(state.studentTab==='leaderboard') body = renderLeaderboardTab();
+  return header + body;
+}
+
+function renderScanTab(s){
+  if(state.scanStage==='idle'){
+    return `
+    <div class="card">
+      <h2>สแกนถาดอาหารก่อนทิ้ง</h2>
+      <p class="muted">ระบบ AI จะประเมินปริมาณอาหารที่เหลือจากภาพถ่าย พร้อมตรวจจับสิ่งที่ไม่ใช่อาหารบนถาด แล้วคำนวณ Eco-Points ให้ทันที</p>
+      <div class="tray-box" style="margin-top:14px;">
+        <div class="tray-emoji">🍽️</div>
+        <p class="muted" style="margin:10px 0 16px;">แตะเพื่อจำลองการสแกนถาดอาหารด้วยกล้อง</p>
+        <button class="btn btn-primary" data-action="startScan">📷 สแกนถาดอาหาร</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;">
+        <div><div class="kpi-label">คะแนนสะสมของฉัน</div><div class="kpi-value">${fmt(s.points)}</div></div>
+        <div><div class="kpi-label">จำนวนครั้งที่สแกน</div><div class="kpi-value">${fmt(s.totalScans)}</div></div>
+        <div><div class="kpi-label">อาหารที่ช่วยลดขยะ</div><div class="kpi-value">${fmt(s.wasteSavedG)}<span class="kpi-unit"> ก.</span></div></div>
+      </div>
+    </div>`;
+  }
+  if(state.scanStage==='scanning'){
+    return `
+    <div class="card">
+      <h2>กำลังวิเคราะห์ภาพถาดอาหาร...</h2>
+      <p class="muted">AI Computer Vision กำลังประมวลผลชนิดอาหาร ปริมาณที่เหลือ และคัดกรองสิ่งปนเปื้อนที่ไม่ใช่อาหาร</p>
+      <div class="scanning-bar"><div class="scanning-fill" id="scanFill"></div></div>
+    </div>`;
+  }
+  const r = state.pendingScan;
+  return `
+    <div class="receipt">
+      <div class="receipt-title">EcoScan Slip</div>
+      <div class="receipt-sub">${new Date(r.ts).toLocaleString('th-TH')}</div>
+      <div class="receipt-row"><span>เมนู</span><span>${r.food}</span></div>
+      <div class="receipt-row"><span>น้ำหนักอาหารทั้งหมด</span><span>${r.trayG} ก.</span></div>
+      <div class="receipt-row"><span>อาหารที่เหลือทิ้ง</span><span>${r.wasteG} ก. (${r.wastePct}%)</span></div>
+      <div class="receipt-row"><span>ก๊าซเรือนกระจกที่เกิดขึ้น</span><span>${r.co2Kg} kg CO2e</span></div>
+      ${r.lowCarbon ? `<div class="receipt-row"><span>โบนัสเมนูคาร์บอนต่ำ</span><span>+5</span></div>`:''}
+      <div class="receipt-row receipt-total"><span>Eco-Points ที่ได้รับ</span><span>+${r.points}</span></div>
+      ${r.contamination ? `<div class="receipt-warn">⚠ ตรวจพบสิ่งไม่ใช่อาหารบนถาด: ${r.contamination} — คัดแยกออกจากการคำนวณขยะอาหารแล้ว และบันทึกเป็นข้อมูล QA ให้ฝ่ายบริหาร</div>` : ''}
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-top:14px;" data-action="confirmScan">เก็บแต้ม ✔</button>
+  `;
+}
+
+function renderHistoryTab(){
+  const name = state.session.displayName;
+  const mine = DB.scans.filter(s=>s.student===name).sort((a,b)=>b.ts-a.ts).slice(0,20);
+  if(!mine.length) return `<div class="card"><p class="empty-note">ยังไม่มีประวัติการสแกน</p></div>`;
+  return `<div class="card"><h2>ประวัติการสแกนล่าสุด</h2>
+    <table><thead><tr><th>วันที่</th><th>เมนู</th><th>เหลือทิ้ง</th><th>แต้ม</th></tr></thead>
+    <tbody>${mine.map(m=>`<tr><td>${new Date(m.ts).toLocaleDateString('th-TH')}</td><td>${m.food}${m.contamination?' ⚠':''}</td><td>${m.wastePct}%</td><td>+${m.points}</td></tr>`).join('')}</tbody></table>
+  </div>`;
+}
+
+const REWARDS = [
+  {name:"ส่วนลดร้านค้าในโรงอาหาร 20 บาท", cost:50},
+  {name:"สิทธิ์แซงคิวแถวซื้อข้าว", cost:30},
+  {name:"ของที่ระลึก Eco (ถุงผ้า/แก้วน้ำ)", cost:100},
+  {name:"เกียรติบัตร Eco Champion ประจำเดือน", cost:200}
+];
+function renderRewardsTab(s){
+  const name = state.session.displayName;
+  return `<div class="card"><h2>แลก Eco-Points เป็นสิทธิประโยชน์</h2>
+    <p class="muted">คุณมี ${fmt(s.points)} แต้ม · (แผนจริงจะเชื่อมกับบัตรนักเรียน/POS โรงอาหารเพื่อแลกหน้าร้านได้ทันที)</p>
+    ${REWARDS.map((r,i)=>`
+      <div class="reward-item">
+        <div><div class="reward-name">${r.name}</div><div class="reward-cost">${r.cost} แต้ม</div></div>
+        <button class="btn ${s.points>=r.cost?'btn-primary':'btn-ghost'}" ${s.points<r.cost?'disabled':''} data-action="redeem" data-idx="${i}">แลก</button>
+      </div>`).join('')}
+  </div>
+  <div class="card" style="margin-top:14px;">
+    <h2>ประวัติการแลกของฉัน</h2>
+    ${(()=>{ const mine = DB.redemptions.filter(x=>x.student===name).slice().reverse();
+      return mine.length? `<table><thead><tr><th>วันที่</th><th>รายการ</th><th>แต้ม</th></tr></thead><tbody>${mine.map(m=>`<tr><td>${new Date(m.ts).toLocaleDateString('th-TH')}</td><td>${m.reward}</td><td>-${m.cost}</td></tr>`).join('')}</tbody></table>` : `<p class="empty-note">ยังไม่มีการแลกรางวัล</p>`; })()}
+  </div>`;
+}
+
+function renderLeaderboardTab(){
+  const rows = Object.entries(DB.students).sort((a,b)=>b[1].points-a[1].points);
+  const myName = state.session.displayName;
+  return `<div class="card"><h2>🏆 กระดานผู้นำ Eco-Points</h2>
+    ${rows.map(([name,d],i)=>`
+      <div class="lb-row"><div class="lb-rank">#${i+1}</div><div class="lb-name">${name}${name===myName?' (คุณ)':''}</div><div class="lb-pts">${fmt(d.points)} แต้ม</div></div>`).join('')}
+  </div>`;
+}
+
+/* ============================= CANTEEN VIEW ============================= */
+function renderCanteenView(){
+  const header = `<h1 style="margin-bottom:2px;">แดชบอร์ดโรงอาหาร</h1><p class="muted" style="margin-bottom:16px;">ข้อมูลอาหารเหลือแบบเรียลไทม์ สำหรับวางแผนผลิตวันถัดไป</p>`;
+  if(state.canteenTab==='today') return header + renderCanteenToday();
+  return header + renderCanteenTrend();
+}
+
+function renderCanteenToday(){
+  const today = todayScans();
+  const byFood = {};
+  today.forEach(s=>{ (byFood[s.food] ||= []).push(s); });
+  const rows = Object.entries(byFood).map(([food,arr])=>({ food, count:arr.length, avgWaste: avg(arr.map(a=>a.wastePct)) })).sort((a,b)=>b.avgWaste-a.avgWaste);
+  const contamCount = today.filter(s=>s.contamination).length;
+
+  const kpis = `
+  <div class="grid grid-3" style="margin-bottom:14px;">
+    <div class="card"><div class="kpi-label">ถาดที่สแกนวันนี้</div><div class="kpi-value">${today.length}</div></div>
+    <div class="card"><div class="kpi-label">อาหารเหลือทิ้งเฉลี่ย</div><div class="kpi-value">${fmt(avg(today.map(t=>t.wastePct)),1)}<span class="kpi-unit">%</span></div></div>
+    <div class="card"><div class="kpi-label">พบสิ่งปนเปื้อนบนถาด</div><div class="kpi-value">${contamCount}<span class="kpi-unit"> ครั้ง</span></div></div>
+  </div>`;
+
+  const chart = `<div class="card" style="margin-bottom:14px;"><h2>อาหารเหลือทิ้งเฉลี่ยตามเมนู (วันนี้)</h2>
+    <div class="chart-box">${rows.length? '<canvas id="foodWasteChart"></canvas>' : '<p class="empty-note">ยังไม่มีข้อมูลการสแกนวันนี้</p>'}</div>
+  </div>`;
+
+  const suggestions = `<div class="card"><h2>คำแนะนำปรับปริมาณผลิตพรุ่งนี้</h2>
+    ${rows.length ? rows.map(r=>{
+      if(r.avgWaste>25) return `<div class="reward-item"><div><div class="reward-name">${r.food}</div><div class="reward-cost">เหลือทิ้งเฉลี่ย ${fmt(r.avgWaste,1)}%</div></div><span class="pill pill-clay">ลดปริมาณผลิต ~${Math.round(r.avgWaste*0.6)}%</span></div>`;
+      if(r.avgWaste>10) return `<div class="reward-item"><div><div class="reward-name">${r.food}</div><div class="reward-cost">เหลือทิ้งเฉลี่ย ${fmt(r.avgWaste,1)}%</div></div><span class="pill pill-gold">ปริมาณเหมาะสม เฝ้าติดตาม</span></div>`;
+      return `<div class="reward-item"><div><div class="reward-name">${r.food}</div><div class="reward-cost">เหลือทิ้งเฉลี่ย ${fmt(r.avgWaste,1)}%</div></div><span class="pill pill-green">ปริมาณดีมาก 👍</span></div>`;
+    }).join('') : `<p class="empty-note">รอข้อมูลจากการสแกนของนักเรียนวันนี้</p>`}
+  </div>`;
+
+  window.__canteenRows = rows;
+  return kpis + chart + suggestions;
+}
+
+function renderCanteenTrend(){
+  return `<div class="card"><h2>แนวโน้มอาหารเหลือทิ้ง 7 วันล่าสุด</h2><div class="chart-box"><canvas id="wasteTrendChart"></canvas></div></div>`;
+}
+
+/* ============================= ADMIN VIEW ============================= */
+function renderAdminView(){
+  const header = `<h1 style="margin-bottom:2px;">แดชบอร์ดฝ่ายบริหาร</h1><p class="muted" style="margin-bottom:16px;">ภาพรวมผลกระทบด้านสิ่งแวดล้อมของโรงเรียน</p>`;
+  if(state.adminTab==='overview') return header + renderAdminOverview();
+  if(state.adminTab==='classes') return header + renderAdminClasses();
+  return header + renderAdminRoadmap();
+}
+
+function renderAdminOverview(){
+  const scans7 = last7Scans();
+  const baselinePct = 35;
+  const avgWaste = avg(scans7.map(s=>s.wastePct));
+  const reductionPct = Math.max(0, Math.round((baselinePct-avgWaste)/baselinePct*100));
+  const target = 30;
+  const co2Saved = scans7.reduce((acc,s)=> acc + Math.max(0, (s.trayG*baselinePct/100 - s.wasteG)/1000*2.5), 0);
+  const totalPoints = Object.values(DB.students).reduce((a,b)=>a+b.points,0);
+  const contamRate = scans7.length ? Math.round(scans7.filter(s=>s.contamination).length/scans7.length*100) : 0;
+  const gaugeDeg = Math.min(360, reductionPct/target*360);
+
+  return `
+  <div class="grid grid-3" style="margin-bottom:14px;">
+    <div class="card"><div class="kpi-label">CO2e ที่ลดได้ (7 วัน)</div><div class="kpi-value">${fmt(co2Saved,1)}<span class="kpi-unit"> kg</span></div></div>
+    <div class="card"><div class="kpi-label">Eco-Points สะสมทั้งหมด</div><div class="kpi-value">${fmt(totalPoints)}</div></div>
+    <div class="card"><div class="kpi-label">อัตราพบสิ่งปนเปื้อน (QA)</div><div class="kpi-value">${contamRate}<span class="kpi-unit">%</span></div></div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:14px;">
+    <div class="card">
+      <h2>สถานะ Green School</h2>
+      <p class="muted" style="margin-bottom:14px;">เป้าหมาย: ลดขยะอาหารเฉลี่ย ${target}% จากค่าฐาน ${baselinePct}%</p>
+      <div class="gauge-wrap">
+        <div class="gauge" style="background:conic-gradient(var(--primary) ${gaugeDeg}deg, var(--surface-alt) 0deg);">
+          <div class="gauge-inner"><b>${reductionPct}%</b><span>ลดลงแล้ว</span></div>
+        </div>
+        <div>
+          <div class="pill ${reductionPct>=target?'pill-green':'pill-gold'}">${reductionPct>=target? '✅ ผ่านเกณฑ์ Green School' : '⏳ อยู่ระหว่างดำเนินการ'}</div>
+          <p class="muted" style="margin-top:10px;">อ้างอิงจากข้อมูลการสแกน 7 วันล่าสุด</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>แนวโน้มขยะอาหารเฉลี่ยรายวัน</h2>
+      <div class="chart-box"><canvas id="adminTrendChart"></canvas></div>
+    </div>
+  </div>`;
+}
+
+function renderAdminClasses(){
+  const grades = ["ม.1","ม.2","ม.3","ม.4","ม.5","ม.6"];
+  const byGrade = grades.map((g,i)=>{
+    const subset = DB.scans.filter((_,idx)=> idx % grades.length === i);
+    return {grade:g, avgWaste: subset.length? avg(subset.map(s=>s.wastePct)) : (20+Math.random()*15)};
+  });
+  window.__gradeRows = byGrade;
+  return `<div class="card"><h2>ขยะอาหารเฉลี่ยแยกตามชั้นเรียน</h2>
+    <div class="chart-box"><canvas id="gradeChart"></canvas></div>
+    <p class="muted" style="margin-top:10px;">ใช้สำหรับเปรียบเทียบพฤติกรรมระหว่างชั้นเรียน เพื่อวางแผนกิจกรรมรณรงค์เฉพาะกลุ่ม</p>
+  </div>`;
+}
+
+function renderAdminRoadmap(){
+  const items = [
+    {
+      title:"1. ปัญญาประดิษฐ์และ Computer Vision",
+      proto:"การวิเคราะห์ภาพจำลองด้วยการสุ่มผลลัพธ์ที่สมจริง ยังไม่มีโมเดลแยกแยะชนิดอาหารจริง",
+      plan:"เทรนโมเดล YOLO/TensorFlow ด้วยภาพถาดอาหารนับพันภาพ + ใช้กล้อง Depth Sensor หรืออัลกอริทึมประเมินปริมาตร 3 มิติ เพื่อคำนวณน้ำหนักขยะให้แม่นยำ"
+    },
+    {
+      title:"2. ระบบหลังบ้านและฐานข้อมูล",
+      proto:"เก็บข้อมูลผ่านหน่วยเก็บข้อมูลกลางแบบง่าย (จำลอง) แต้มและประวัติยังไม่ผ่านระบบยืนยันตัวตนระดับ production",
+      plan:"ใช้ Firebase หรือ PostgreSQL เก็บบัญชีผู้ใช้และประวัติอย่างปลอดภัย พร้อม REST/WebSocket API ส่งข้อมูลจากแอปนักเรียนไปแดชบอร์ดโรงอาหารแบบเรียลไทม์"
+    },
+    {
+      title:"3. ฮาร์ดแวร์และการใช้งานจริง",
+      proto:"จำลองการสแกนผ่านหน้าจอ ยังไม่รองรับข้อจำกัดการห้ามพกมือถือในโรงเรียน หรือการเชื่อมระบบขายหน้าร้าน",
+      plan:"พัฒนาตู้ Kiosk ติดกล้องเหนือจุดคืนถาด ให้สแกนได้โดยไม่ต้องใช้มือถือ และเชื่อมการแลกแต้มกับบัตรนักเรียน/ระบบ POS โรงอาหารโดยตรง"
+    },
+    {
+      title:"4. กรณีการใช้งานที่ซับซ้อน (Edge Cases)",
+      proto:"จำลองการตรวจพบสิ่งไม่ใช่อาหาร (ทิชชู่ ช้อนพลาสติก) แบบสุ่ม ~12% ของการสแกน และคัดออกจากการคำนวณขยะอาหาร",
+      plan:"ฝึกโมเดลแยกประเภทวัตถุ (object classification) เพิ่มเติมให้แยกขยะอาหารจากสิ่งปนเปื้อนได้แม่นยำในทุกสภาพแสงและมุมกล้อง"
+    }
+  ];
+  const flow = `<div class="card" style="margin-bottom:14px;">
+    <h2>สถาปัตยกรรมระบบ: ปัจจุบัน vs แผนจริง</h2>
+    <div class="roadmap-col-title" style="margin-top:10px;">ต้นแบบตอนนี้</div>
+    <div class="flow">
+      <div class="flow-box">แอปนักเรียน/โรงอาหาร (จำลอง)</div><div class="flow-arrow">→</div>
+      <div class="flow-box">หน่วยเก็บข้อมูลกลาง (จำลอง)</div><div class="flow-arrow">→</div>
+      <div class="flow-box">แดชบอร์ดโรงอาหาร/ฝ่ายบริหาร</div>
+    </div>
+    <div class="roadmap-col-title">แผนระบบจริง</div>
+    <div class="flow">
+      <div class="flow-box">แอปมือถือ / ตู้ Kiosk</div><div class="flow-arrow">→</div>
+      <div class="flow-box">REST/WebSocket API</div><div class="flow-arrow">→</div>
+      <div class="flow-box">Firebase / PostgreSQL</div><div class="flow-arrow">→</div>
+      <div class="flow-box">แดชบอร์ดเรียลไทม์ + POS/บัตรนักเรียน</div>
+    </div>
+  </div>`;
+
+  return flow + `<div class="card"><h2>สิ่งที่ต้นแบบนี้ยังขาด และแผนพัฒนาต่อยอด</h2>
+    ${items.map(it=>`
+      <div class="roadmap-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;">${it.title}</h3>
+        </div>
+        <div class="roadmap-cols">
+          <div><div class="roadmap-col-title">ในต้นแบบนี้ <span class="pill status-pill-proto">PROTOTYPE</span></div><p class="muted" style="margin-top:6px;">${it.proto}</p></div>
+          <div><div class="roadmap-col-title">แผนสู่ระบบจริง <span class="pill status-pill-plan">PLANNED</span></div><p class="muted" style="margin-top:6px;">${it.plan}</p></div>
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+/* ============================= PARENT VIEW ============================= */
+function renderParentView(){
+  const childName = state.session.childRef;
+  const child = DB.students[childName];
+  if(!child){
+    return `<div class="card"><p class="empty-note">ไม่พบข้อมูลบุตรหลาน "${childName}" กรุณาติดต่อโรงเรียน</p></div>`;
+  }
+  const header = `
+    <div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div><div class="muted">ติดตามพฤติกรรมของ</div><h1>${childName}</h1></div>
+      <div class="pill pill-gold">⭐ ${fmt(child.points)} แต้ม</div>
+    </div>`;
+  if(state.parentTab==='history') return header + renderParentHistory(childName);
+  return header + renderParentSummary(childName, child);
+}
+
+function renderParentSummary(childName, child){
+  const childScans7 = last7Scans().filter(s=>s.student===childName);
+  const allScans7 = last7Scans();
+  const childAvgWaste = avg(childScans7.map(s=>s.wastePct));
+  const schoolAvgWaste = avg(allScans7.map(s=>s.wastePct));
+  const diff = Math.round(schoolAvgWaste - childAvgWaste);
+  const co2Saved = childScans7.reduce((acc,s)=> acc + Math.max(0,(s.trayG*0.35 - s.wasteG)/1000*2.5), 0);
+  const contamCount = childScans7.filter(s=>s.contamination).length;
+
+  const insight = childScans7.length===0
+    ? "ยังไม่มีข้อมูลการสแกนของบุตรหลานในสัปดาห์นี้"
+    : diff > 3
+      ? `${childName} ทานอาหารหมดจานดีกว่าค่าเฉลี่ยของโรงเรียนประมาณ ${diff}% ในสัปดาห์นี้ 👏`
+      : diff < -3
+        ? `${childName} มีอาหารเหลือทิ้งมากกว่าค่าเฉลี่ยของโรงเรียนประมาณ ${Math.abs(diff)}% ลองพูดคุยเรื่องปริมาณอาหารที่ตักในแต่ละมื้อดูนะครับ/คะ`
+        : `${childName} มีพฤติกรรมการทานอาหารใกล้เคียงค่าเฉลี่ยของโรงเรียน`;
+
+  return `
+  <div class="grid grid-3" style="margin-bottom:14px;">
+    <div class="card"><div class="kpi-label">สแกนสัปดาห์นี้</div><div class="kpi-value">${childScans7.length}<span class="kpi-unit"> ครั้ง</span></div></div>
+    <div class="card"><div class="kpi-label">อาหารเหลือทิ้งเฉลี่ย</div><div class="kpi-value">${fmt(childAvgWaste,1)}<span class="kpi-unit">%</span></div></div>
+    <div class="card"><div class="kpi-label">CO2e ที่ช่วยลดได้</div><div class="kpi-value">${fmt(co2Saved,1)}<span class="kpi-unit"> kg</span></div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px;">
+    <h2>ข้อสังเกตประจำสัปดาห์</h2>
+    <p class="muted" style="margin-top:8px;">${insight}</p>
+    ${contamCount>0 ? `<p class="muted" style="margin-top:6px;">⚠ ระบบตรวจพบสิ่งไม่ใช่อาหารบนถาดของบุตรหลาน ${contamCount} ครั้งในสัปดาห์นี้ (เช่น ทิชชู่ ช้อนพลาสติก)</p>` : ''}
+  </div>
+  <div class="card">
+    <h2>แนวโน้มอาหารเหลือทิ้งของบุตรหลาน (7 วัน)</h2>
+    <div class="chart-box">${childScans7.length? '<canvas id="parentTrendChart"></canvas>' : '<p class="empty-note">ยังไม่มีข้อมูลเพียงพอสำหรับแสดงกราฟ</p>'}</div>
+  </div>`;
+}
+
+function renderParentHistory(childName){
+  const mine = DB.scans.filter(s=>s.student===childName).sort((a,b)=>b.ts-a.ts).slice(0,20);
+  const redemptions = DB.redemptions.filter(x=>x.student===childName).slice().reverse();
+  return `
+  <div class="card" style="margin-bottom:14px;">
+    <h2>ประวัติการสแกนถาดอาหาร</h2>
+    ${mine.length? `<table><thead><tr><th>วันที่</th><th>เมนู</th><th>เหลือทิ้ง</th><th>แต้ม</th></tr></thead>
+    <tbody>${mine.map(m=>`<tr><td>${new Date(m.ts).toLocaleDateString('th-TH')}</td><td>${m.food}${m.contamination?' ⚠':''}</td><td>${m.wastePct}%</td><td>+${m.points}</td></tr>`).join('')}</tbody></table>` : `<p class="empty-note">ยังไม่มีประวัติการสแกน</p>`}
+  </div>
+  <div class="card">
+    <h2>ประวัติการแลกรางวัล</h2>
+    ${redemptions.length? `<table><thead><tr><th>วันที่</th><th>รายการ</th><th>แต้ม</th></tr></thead><tbody>${redemptions.map(m=>`<tr><td>${new Date(m.ts).toLocaleDateString('th-TH')}</td><td>${m.reward}</td><td>-${m.cost}</td></tr>`).join('')}</tbody></table>` : `<p class="empty-note">ยังไม่มีการแลกรางวัล</p>`}
+  </div>`;
+}
+
+/* ============================= CHARTS ============================= */
+function destroyCharts(){ Object.values(charts).forEach(c=>c && c.destroy()); charts = {}; }
+
+function renderChartsForView(){
+  destroyCharts();
+  if(state.view==='canteen' && state.canteenTab==='today' && window.__canteenRows && window.__canteenRows.length){
+    const ctx = document.getElementById('foodWasteChart');
+    if(ctx) charts.food = new Chart(ctx, { type:'bar',
+      data:{ labels: window.__canteenRows.map(r=>r.food), datasets:[{ label:'เหลือทิ้งเฉลี่ย (%)', data: window.__canteenRows.map(r=>+r.avgWaste.toFixed(1)), backgroundColor:'#E3A008', borderRadius:6 }]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}} });
+  }
+  if(state.view==='canteen' && state.canteenTab==='trend'){
+    const ctx = document.getElementById('wasteTrendChart');
+    if(ctx){
+      const byDay = {}; last7Scans().forEach(s=>{ const k=dayKey(s.ts); (byDay[k] ||= []).push(s.wastePct); });
+      const labels = Object.keys(byDay);
+      charts.trend = new Chart(ctx, { type:'line', data:{labels, datasets:[{label:'เหลือทิ้งเฉลี่ย (%)', data:labels.map(l=>+avg(byDay[l]).toFixed(1)), borderColor:'#2F5233', backgroundColor:'rgba(47,82,51,0.12)', fill:true, tension:.3}]},
+        options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}} });
+    }
+  }
+  if(state.view==='admin' && state.adminTab==='overview'){
+    const ctx = document.getElementById('adminTrendChart');
+    if(ctx){
+      const byDay = {}; last7Scans().forEach(s=>{ const k=dayKey(s.ts); (byDay[k] ||= []).push(s.wastePct); });
+      const labels = Object.keys(byDay);
+      charts.admin = new Chart(ctx, { type:'line', data:{labels, datasets:[{label:'เหลือทิ้งเฉลี่ย (%)', data:labels.map(l=>+avg(byDay[l]).toFixed(1)), borderColor:'#B5502D', backgroundColor:'rgba(181,80,45,0.12)', fill:true, tension:.3}]},
+        options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}} });
+    }
+  }
+  if(state.view==='admin' && state.adminTab==='classes' && window.__gradeRows){
+    const ctx = document.getElementById('gradeChart');
+    if(ctx) charts.grade = new Chart(ctx, {type:'bar', data:{labels:window.__gradeRows.map(g=>g.grade), datasets:[{label:'เหลือทิ้งเฉลี่ย (%)', data:window.__gradeRows.map(g=>+g.avgWaste.toFixed(1)), backgroundColor:'#2F5233', borderRadius:6}]},
+      options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}} });
+  }
+  if(state.view==='parent' && state.parentTab==='summary' && state.session.childRef){
+    const ctx = document.getElementById('parentTrendChart');
+    if(ctx){
+      const childScans = last7Scans().filter(s=>s.student===state.session.childRef);
+      const byDay = {}; childScans.forEach(s=>{ const k=dayKey(s.ts); (byDay[k] ||= []).push(s.wastePct); });
+      const labels = Object.keys(byDay);
+      charts.parent = new Chart(ctx, { type:'line', data:{labels, datasets:[{label:'เหลือทิ้งเฉลี่ย (%)', data:labels.map(l=>+avg(byDay[l]).toFixed(1)), borderColor:'#E3A008', backgroundColor:'rgba(227,160,8,0.15)', fill:true, tension:.3}]},
+        options:{responsive:true,maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}} });
+    }
+  }
+}
+
+/* ============================= EVENTS ============================= */
+function bindEvents(){
+  document.querySelectorAll('[data-action]').forEach(el=> el.addEventListener('click', onAction));
+}
+
+function onAction(e){
+  const action = e.currentTarget.dataset.action;
+  if(action==='goLogin'){ state.loginRole = e.currentTarget.dataset.role; state.loginError=''; state.screen='login'; render(); }
+  if(action==='goPortal'){ state.screen='portal'; state.loginError=''; render(); }
+  if(action==='goLoginBack'){ state.screen='login'; state.loginError=''; render(); }
+  if(action==='goRegister'){ state.screen='register'; state.loginError=''; render(); }
+  if(action==='setKiosk'){ state.kioskMode = e.currentTarget.dataset.val==='1'; render(); }
+  if(action==='doLogin') doLogin();
+  if(action==='doRegister') doRegister();
+  if(action==='logout') doLogout();
+  if(action==='setStudentTab'){ state.studentTab = e.currentTarget.dataset.key; if(state.studentTab!=='scan') state.scanStage='idle'; render(); }
+  if(action==='setCanteenTab'){ state.canteenTab = e.currentTarget.dataset.key; render(); }
+  if(action==='setAdminTab'){ state.adminTab = e.currentTarget.dataset.key; render(); }
+  if(action==='setParentTab'){ state.parentTab = e.currentTarget.dataset.key; render(); }
+  if(action==='startScan') startScan();
+  if(action==='confirmScan') confirmScan();
+  if(action==='redeem') redeem(Number(e.currentTarget.dataset.idx));
+}
+
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const rec = DB.users[u];
+  if(!rec || rec.role !== state.loginRole || rec.password !== btoa(p)){
+    state.loginError = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
+    render();
+    return;
+  }
+  state.session = {username:u, role:rec.role, displayName:rec.displayName, childRef: rec.childRef || null};
+  state.view = rec.role;
+  state.screen = 'app';
+  state.loginError = '';
+  render();
+}
+
+async function doRegister(){
+  const isParent = state.loginRole === 'parent';
+  const name = document.getElementById('regName').value.trim();
+  const user = document.getElementById('regUser').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if(!name || !user || !pass){ state.loginError = "กรุณากรอกข้อมูลให้ครบถ้วน"; render(); return; }
+  if(DB.users[user]){ state.loginError = "มีชื่อผู้ใช้นี้อยู่แล้ว กรุณาเลือกชื่ออื่น"; render(); return; }
+  if(isParent){
+    const child = document.getElementById('regChild').value;
+    DB.users[user] = {password:btoa(pass), role:'parent', displayName:name, childRef:child};
+    await saveDB();
+    state.session = {username:user, role:'parent', displayName:name, childRef:child};
+    state.view = 'parent';
+  } else {
+    DB.users[user] = {password:btoa(pass), role:'student', displayName:name};
+    if(!DB.students[name]) DB.students[name] = {points:0, totalScans:0, wasteSavedG:0};
+    await saveDB();
+    state.session = {username:user, role:'student', displayName:name, childRef:null};
+    state.view = 'student';
+  }
+  state.screen = 'app';
+  state.loginError = '';
+  showToast(`สร้างบัญชีสำเร็จ ยินดีต้อนรับ ${name}`);
+  render();
+}
+
+function doLogout(){
+  state.session = null;
+  state.view = null;
+  state.screen = 'portal';
+  state.scanStage = 'idle';
+  render();
+}
+
+function startScan(){
+  state.scanStage = 'scanning';
+  render();
+  requestAnimationFrame(()=>{ const fill = document.getElementById('scanFill'); if(fill) fill.style.width = '100%'; });
+  setTimeout(()=>{
+    const menu = DB.menu[Math.floor(Math.random()*DB.menu.length)];
+    const trayG = 300 + Math.floor(Math.random()*120);
+    const wastePct = Math.floor(Math.random()*70);
+    const wasteG = Math.round(trayG*wastePct/100);
+    const co2Kg = +(wasteG/1000*2.5).toFixed(3);
+    const points = Math.round(Math.max(0,(100-wastePct))/5) + (menu.lowCarbon?5:0);
+    const contamination = Math.random() < 0.15 ? CONTAM_TYPES[Math.floor(Math.random()*CONTAM_TYPES.length)] : null;
+    state.pendingScan = { id:'s'+Date.now(), ts:Date.now(), student:state.session.displayName, food:menu.name, lowCarbon:menu.lowCarbon, trayG, wasteG, wastePct, co2Kg, points, contamination };
+    state.scanStage = 'result';
+    render();
+  }, 1700);
+}
+
+async function confirmScan(){
+  const r = state.pendingScan;
+  DB.scans.push(r);
+  const s = DB.students[r.student];
+  s.points += r.points;
+  s.totalScans += 1;
+  s.wasteSavedG += Math.max(0, Math.round(r.trayG*0.35) - r.wasteG);
+  await saveDB();
+  state.scanStage = 'idle';
+  state.pendingScan = null;
+  showToast(`ได้รับ +${r.points} Eco-Points 🎉`);
+  render();
+}
+
+async function redeem(idx){
+  const r = REWARDS[idx];
+  const s = DB.students[state.session.displayName];
+  if(s.points < r.cost) return;
+  s.points -= r.cost;
+  DB.redemptions.push({id:'r'+Date.now(), ts:Date.now(), student:state.session.displayName, reward:r.name, cost:r.cost});
+  await saveDB();
+  showToast(`แลก "${r.name}" สำเร็จ`);
+  render();
+}
+
+/* ============================= INIT ============================= */
+(async function init(){
+  document.getElementById('app').innerHTML = `<div style="padding:40px;text-align:center;color:#5A6653;font-family:Sarabun,sans-serif;">กำลังโหลด EcoScan…</div>`;
+  await loadDB();
+  render();
+})();
+</script>
+</body>
+</html>
